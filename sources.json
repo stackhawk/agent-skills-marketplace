@@ -1,7 +1,7 @@
 {
   "repository": "stackhawk/agent-skills",
-  "tag": "v2.7.7",
-  "sha": "df5f54e4283c14f68f5146038aee66e686b1b201",
+  "tag": "v2.7.9",
+  "sha": "9efdd853e0f9a2db054d3812a2f29ae9d78d546b",
   "plugins": {
     "hawkscan": "plugins/hawkscan",
     "stackhawk-api": "plugins/api",
