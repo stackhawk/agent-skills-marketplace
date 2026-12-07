@@ -4,7 +4,7 @@
 
 Plugin marketplace catalog for [stackhawk/agent-skills](https://github.com/stackhawk/agent-skills).
 
-This is a public catalog pinned to a tested `agent-skills` release. Every catalog installs from this repository through relative sources, so the marketplace commit that you add is the one pin for all agents. Claude, Codex, and GitHub Copilot CLI install the plugin snapshots in `plugins/`. Codex and Copilot install Wingman from `bundles/wingman/`, because they cannot install plugin dependencies, and so does Cursor from the first release with the Cursor catalog. The standalone `skills/` copies serve tools that install directly from `SKILL.md`. Updating this repo rolls out a GA release independently of development in `agent-skills`.
+This is a public catalog pinned to a tested `agent-skills` release. Every catalog installs from this repository through relative sources, so the marketplace commit that you add is the one pin for all agents. Claude, Codex, and GitHub Copilot CLI install the plugin snapshots in `plugins/`. Codex and Copilot install Wingman from `bundles/wingman/`, because they cannot install plugin dependencies, and so does Cursor. The standalone `skills/` copies serve tools that install directly from `SKILL.md`. Updating this repo rolls out a GA release independently of development in `agent-skills`.
 
 The catalog publishes six plugins: **`hawkscan`** (DAST scanning), **`stackhawk-api`** (StackHawk platform API), **`hawkscan-ci`** (CI integration), **`stackhawk-data-seed`** (seed data for authenticated scans), **`stackhawk-optimize`** (scan tuning), and **`wingman`** (umbrella: installs the default skill set).
 
@@ -56,7 +56,7 @@ This path installs skills only (`SKILL.md` + `references/`), not plugin hooks. F
 
 ### Cursor
 
-The Cursor catalog (`.cursor-plugin/marketplace.json`) and the installers in `install/` arrive with the first `agent-skills` release that the sync publishes with `--export` (see [Updating the pinned version](#updating-the-pinned-version)). Until this repository has them, install Cursor from [stackhawk/agent-skills](https://github.com/stackhawk/agent-skills) as its README describes.
+Cursor supports skills, and StackHawk ships its Cursor integration as skills in `.cursor/skills/` plus a small router rule and a stop hook. The older generated Cursor Rules (one rule file per skill) are retired and no longer recommended. The Cursor catalog (`.cursor-plugin/marketplace.json`) and the installers in `install/` ship in this repository, pinned to the release in `sources.json`. Install from them, not from a clone of [stackhawk/agent-skills](https://github.com/stackhawk/agent-skills), whose `main` branch is unreleased development.
 
 **Project install** (recommended; Cursor Cloud Agents and the headless CLI read only the project's `.cursor/`). Run the released installer from a clone of this repository:
 
@@ -64,7 +64,9 @@ The Cursor catalog (`.cursor-plugin/marketplace.json`) and the installers in `in
 bash agent-skills-marketplace/install/install.sh --platform cursor --target .
 ```
 
-On Windows, run `.\agent-skills-marketplace\install\install.ps1 -Platform cursor -Target .`. The installer copies the five released skills into `.cursor/skills/`, the router rule `stackhawk.mdc` and the `stackhawk.yml` rule `stackhawk-config.mdc` into `.cursor/rules/`, and the stop hook into `.cursor/hooks/` with one entry in `.cursor/hooks.json`. It removes the rules that older StackHawk installers wrote. With your home directory as the target, it makes a user-level install of the skills and the stop hook only, because Cursor has no file-based user rules.
+On Windows, run `.\agent-skills-marketplace\install\install.ps1 -Platform cursor -Target .`. The installer copies the five released skills into `.cursor/skills/`, the router rule `stackhawk.mdc` and the `stackhawk.yml` rule `stackhawk-config.mdc` into `.cursor/rules/`, and the stop hook into `.cursor/hooks/` with one entry in `.cursor/hooks.json`. It also deletes the retired StackHawk rule files that older installers wrote, so running it over an old Cursor Rules install upgrades that install in place. With your home directory as the target, it makes a user-level install of the skills and the stop hook only, because Cursor has no file-based user rules.
+
+**User-level install:** pass your home directory as the target, for example `bash agent-skills-marketplace/install/install.sh --platform cursor --target ~`. It applies to every project on the machine (see the channel note below).
 
 **Team marketplace:** a Cursor team admin can import this repository as a team marketplace. Its Cursor catalog lists the same six plugins. Cursor installs Wingman from `bundles/wingman/`, which bundles its four skills, and `hawkscan` from `cursor-plugins/hawkscan/`. Enable `wingman` or the separate plugins, not both: `hawkscan` and `wingman` each carry the router rule and the stop hook.
 
