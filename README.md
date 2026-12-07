@@ -64,9 +64,9 @@ Cursor supports skills, and StackHawk ships its Cursor integration as skills in 
 bash agent-skills-marketplace/install/install.sh --platform cursor --target .
 ```
 
-On Windows, run `.\agent-skills-marketplace\install\install.ps1 -Platform cursor -Target .`. The installer copies the five released skills into `.cursor/skills/`, the router rule `stackhawk.mdc` and the `stackhawk.yml` rule `stackhawk-config.mdc` into `.cursor/rules/`, and the stop hook into `.cursor/hooks/` with one entry in `.cursor/hooks.json`. It also deletes the retired StackHawk rule files that older installers wrote, so running it over an old Cursor Rules install upgrades that install in place. With your home directory as the target, it makes a user-level install of the skills and the stop hook only, because Cursor has no file-based user rules.
+On Windows, run `.\agent-skills-marketplace\install\install.ps1 -Platform cursor -Target .`. The installer copies the five released skills into `.cursor/skills/`, the router rule `stackhawk.mdc` and the `stackhawk.yml` rule `stackhawk-config.mdc` into `.cursor/rules/`, and the stop hook into `.cursor/hooks/` with one entry in `.cursor/hooks.json`. It also deletes the retired StackHawk rule files that older installers wrote, so running it over an old Cursor Rules install upgrades that install in place.
 
-**User-level install:** pass your home directory as the target, for example `bash agent-skills-marketplace/install/install.sh --platform cursor --target ~`. It applies to every project on the machine (see the channel note below).
+**User-level install:** pass your home directory as the target, for example `bash agent-skills-marketplace/install/install.sh --platform cursor --target ~`. It installs the skills and the stop hook only, because Cursor has no file-based user rules, and it applies to every project on the machine (see the channel note below).
 
 **Team marketplace:** a Cursor team admin can import this repository as a team marketplace. Its Cursor catalog lists the same six plugins. Cursor installs Wingman from `bundles/wingman/`, which bundles its four skills, and `hawkscan` from `cursor-plugins/hawkscan/`. Enable `wingman` or the separate plugins, not both: `hawkscan` and `wingman` each carry the router rule and the stop hook.
 
@@ -103,7 +103,7 @@ The Claude catalog uses local paths so the directory can inspect each plugin. Th
 
 The `agent-skills` release workflow does the sync. It does not write the external-source Claude catalog. For each release tag, it runs `scripts/sync-agent-skills.py` from this repository and runs the tests. Then it commits only the sync outputs to `main` here. From the `agent-skills` release that adds `scripts/export-marketplace.py`, the workflow exports the release payload with that script, runs the sync with `--export`, and also runs its `scripts/check-marketplace-layout.py` and `scripts/ci/stage-marketplace-sync.sh`. Its validate job runs the same steps on a clone of `main` here before it claims a release number.
 
-The `agent-skills` source now uses `--export` in its release validation. This compatibility change must reach marketplace `main` before that validation can pass and claim a release number. The current published payload stays pinned to v2.7.5 until a real tagged source release exports and syncs its files. The same ordering applies to a new export format: this sync reads only format 2, so marketplace support must land before source release validation uses a newer format.
+The `agent-skills` source now uses `--export` in its release validation. This compatibility change must reach marketplace `main` before that validation can pass and claim a release number. The published payload is pinned to the tag in `sources.json` (v2.7.10), which the release workflow exported and synced with `--export`. The same ordering applies to a new export format: this sync reads only format 2, so marketplace support must land before source release validation uses a newer format.
 
 To sync by hand, use a local `agent-skills` checkout that contains the release tag:
 
