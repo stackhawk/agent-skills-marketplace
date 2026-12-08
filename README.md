@@ -74,7 +74,7 @@ git clone https://github.com/stackhawk/agent-skills.git "$env:TEMP\stackhawk-ski
 Remove-Item -Recurse -Force "$env:TEMP\stackhawk-skills"
 ```
 
-This installs the five StackHawk skills into `~/.cursor/skills/`, plus the stop hook, for every project. It writes no rules, and it removes legacy StackHawk Cursor Rules from `~/.cursor/rules/`; delete old `stackhawk-*.mdc` rules in a project's `.cursor/rules/` by hand. The stop hook is a bash script, so on Windows Cursor needs bash (Git for Windows). To update, run the same commands again.
+This installs the five StackHawk skills into `~/.cursor/skills/`, plus the stop hook, for every project. It writes no rules, and it removes legacy StackHawk Cursor Rules from `~/.cursor/rules/`; delete the retired generated rules named in [`install/cursor-legacy-rules.txt`](install/cursor-legacy-rules.txt) from a project's `.cursor/rules/` by hand. The stop hook is a bash script, so on Windows Cursor needs bash (Git for Windows). To update, run the same commands again.
 
 > **Antigravity (`agy`)** doesn't consume this marketplace. It installs directly from [stackhawk/agent-skills](https://github.com/stackhawk/agent-skills) (`agy plugin install <agent-skills repo URL>`). See the agent-skills README for its steps.
 
