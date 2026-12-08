@@ -4,7 +4,7 @@
 
 Plugin marketplace catalog for [stackhawk/agent-skills](https://github.com/stackhawk/agent-skills).
 
-This is a public catalog pinned to a tested `agent-skills` release. Every catalog installs from this repository through relative sources, so the marketplace commit that you add is the one pin for all agents. Claude, Codex, and GitHub Copilot CLI install the plugin snapshots in `plugins/`. Codex and Copilot install Wingman from `bundles/wingman/`, because they cannot install plugin dependencies. Cursor installs from `agent-skills`, not from this catalog (see [Cursor](#cursor)). The standalone `skills/` copies serve tools that install directly from `SKILL.md`. Updating this repo rolls out a GA release independently of development in `agent-skills`.
+This is a public catalog pinned to a tested `agent-skills` release. Every catalog installs from this repository through relative sources, so the marketplace commit that you add is the one pin for Claude, Codex, and Copilot. Claude, Codex, and GitHub Copilot CLI install the plugin snapshots in `plugins/`. Codex and Copilot install Wingman from `bundles/wingman/`, because they cannot install plugin dependencies. Cursor installs from `agent-skills`, not from this catalog (see [Cursor](#cursor)). The standalone `skills/` copies serve tools that install directly from `SKILL.md`. Updating this repo rolls out a GA release independently of development in `agent-skills`.
 
 The catalog publishes six plugins: **`hawkscan`** (DAST scanning), **`stackhawk-api`** (StackHawk platform API), **`hawkscan-ci`** (CI integration), **`stackhawk-data-seed`** (seed data for authenticated scans), **`stackhawk-optimize`** (scan tuning), and **`wingman`** (umbrella: installs the default skill set).
 
@@ -74,7 +74,7 @@ git clone https://github.com/stackhawk/agent-skills.git "$env:TEMP\stackhawk-ski
 Remove-Item -Recurse -Force "$env:TEMP\stackhawk-skills"
 ```
 
-This installs the five StackHawk skills into `~/.cursor/skills/`, plus the stop hook, for every project. It writes no rules, and it removes the legacy StackHawk Cursor Rules. The stop hook is a bash script, so on Windows Cursor needs bash (Git for Windows). To update, run the same commands again.
+This installs the five StackHawk skills into `~/.cursor/skills/`, plus the stop hook, for every project. It writes no rules, and it removes legacy StackHawk Cursor Rules from `~/.cursor/rules/`; delete old `stackhawk-*.mdc` rules in a project's `.cursor/rules/` by hand. The stop hook is a bash script, so on Windows Cursor needs bash (Git for Windows). To update, run the same commands again.
 
 > **Antigravity (`agy`)** doesn't consume this marketplace. It installs directly from [stackhawk/agent-skills](https://github.com/stackhawk/agent-skills) (`agy plugin install <agent-skills repo URL>`). See the agent-skills README for its steps.
 
