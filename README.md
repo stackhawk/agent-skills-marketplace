@@ -63,7 +63,7 @@ Cursor supports skills, so install StackHawk from Cursor's native marketplace im
 3. Paste the full URL `https://github.com/stackhawk/agent-skills-marketplace`. The short form `stackhawk/agent-skills-marketplace` does not work here.
 4. Install `wingman`.
 
-`wingman` brings the full skill set. Cursor documents this flow under [Installing skills from a repository](https://docs.grok.com/build/agents-window/skills.md). Hosted Cloud Agents use the plugins installed for your account and team ([Customize Cursor](https://docs.grok.com/build/agents-window/customize-cursor.md)). A Cursor team admin can import the same URL as a team marketplace.
+`wingman` brings the default skill set (hawkscan, stackhawk-api, stackhawk-data-seed, stackhawk-optimize); install `hawkscan-ci` from the same import for CI setup. Cursor documents this flow under [Installing skills from a repository](https://docs.grok.com/build/agents-window/skills.md). A Cursor team admin can import the same URL as a team marketplace.
 
 **Installer, for the headless CLI or CI.** To put the skills in a project instead, run the released installer from a clone of this repository:
 
