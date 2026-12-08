@@ -56,23 +56,24 @@ This path installs skills only (`SKILL.md` + `references/`), not plugin hooks. F
 
 ### Cursor
 
-Cursor supports skills, and StackHawk ships its Cursor integration as skills in `.cursor/skills/` plus a small router rule and a stop hook. The older generated Cursor Rules (one rule file per skill) are retired and no longer recommended. The Cursor catalog (`.cursor-plugin/marketplace.json`) and the installers in `install/` ship in this repository, pinned to the release in `sources.json`. Install from them, not from a clone of [stackhawk/agent-skills](https://github.com/stackhawk/agent-skills), whose `main` branch is unreleased development.
+Cursor supports skills, so install StackHawk from Cursor's native marketplace import. The older generated Cursor Rules are retired and no longer recommended.
 
-**Project install** (recommended; Cursor Cloud Agents and the headless CLI read only the project's `.cursor/`). Run the released installer from a clone of this repository:
+1. In Cursor, open **Customize**.
+2. Choose **From GitHub Repository**.
+3. Paste the full URL `https://github.com/stackhawk/agent-skills-marketplace`. The short form `stackhawk/agent-skills-marketplace` does not work here.
+4. Install `wingman`.
+
+`wingman` brings the full skill set. Cursor documents this flow under [Installing skills from a repository](https://docs.grok.com/build/agents-window/skills.md). Hosted Cloud Agents use the plugins installed for your account and team ([Customize Cursor](https://docs.grok.com/build/agents-window/customize-cursor.md)). A Cursor team admin can import the same URL as a team marketplace.
+
+**Installer, for the headless CLI or CI.** To put the skills in a project instead, run the released installer from a clone of this repository:
 
 ```
 bash agent-skills-marketplace/install/install.sh --platform cursor --target .
 ```
 
-On Windows, run `.\agent-skills-marketplace\install\install.ps1 -Platform cursor -Target .`. The installer copies the five released skills into `.cursor/skills/`, the router rule `stackhawk.mdc` and the `stackhawk.yml` rule `stackhawk-config.mdc` into `.cursor/rules/`, and the stop hook into `.cursor/hooks/` with one entry in `.cursor/hooks.json`. It also deletes the retired StackHawk rule files that older installers wrote, so running it over an old Cursor Rules install upgrades that install in place.
+On Windows, run `.\agent-skills-marketplace\install\install.ps1 -Platform cursor -Target .`. The installer copies the five released skills into `.cursor/skills/`, the router rule `stackhawk.mdc` and the `stackhawk.yml` rule `stackhawk-config.mdc` into `.cursor/rules/`, and the stop hook into `.cursor/hooks/` with one entry in `.cursor/hooks.json`. It also deletes the retired StackHawk rule files that older installers wrote. The stop hook is a bash script, so on Windows Cursor needs bash (for example Git for Windows).
 
-**User-level install:** pass your home directory as the target, for example `bash agent-skills-marketplace/install/install.sh --platform cursor --target ~`. It installs the skills and the stop hook only, because Cursor has no file-based user rules. It is a channel for every project on the machine: its stop hook runs in each of them, so do not combine it with a project install or a plugin from this catalog.
-
-**Team marketplace:** a Cursor team admin can import this repository as a team marketplace. Its Cursor catalog lists the same six plugins. Cursor installs Wingman from `bundles/wingman/`, which bundles its four skills, and `hawkscan` from `cursor-plugins/hawkscan/`. Enable `wingman` or the separate plugins, not both: `hawkscan` and `wingman` each carry the router rule and the stop hook.
-
-**One Cursor channel per project.** The project install and a plugin from this Cursor catalog each bring their own router rule and stop hook, so use one of them in a project, not both. Cursor also imports the plugins that you install in Claude Code (the Cursor CLI did in a live run; the Cursor app does according to its code). A Claude Code install can stay: the StackHawk Claude Code plugins carry no Cursor rule, and their hooks do nothing when Cursor runs them. Cursor then lists the StackHawk skills of that Claude Code install next to those of the Cursor channel. In a headless run, the Cursor CLI loads the skills of a plugin but does not give its rules to the agent, and it runs stop hooks only in interactive sessions. For the router rule in headless runs, use the project install.
-
-The stop hook is a bash script. On Windows, Cursor needs bash (for example Git for Windows) to run it.
+Use the plugin or the installer in a project, not both: each brings its own router rule and stop hook.
 
 > **Antigravity (`agy`)** doesn't consume this marketplace. It installs directly from [stackhawk/agent-skills](https://github.com/stackhawk/agent-skills) (`agy plugin install <agent-skills repo URL>`). See the agent-skills README for its steps.
 
