@@ -74,6 +74,8 @@ Remove-Item -Recurse -Force "$env:TEMP\stackhawk-skills"
 
 This installs the released StackHawk skills (five) into `~/.cursor/skills/`, plus the stop hook, for every project. It writes no rules, and it removes legacy StackHawk Cursor Rules from `~/.cursor/rules/` only; delete the retired generated rules named in [`install/cursor-legacy-rules.txt`](install/cursor-legacy-rules.txt) from a project's `.cursor/rules/` by hand. The stop hook is a bash script, so on Windows Cursor needs bash (Git for Windows). To update, run the same commands again.
 
+The Cursor catalog in `.cursor-plugin/` and `cursor-plugins/` still ships with each release, but it is not the recommended Cursor install: its plugins bring their own router rules and stop hook. Use the installer above.
+
 > **Antigravity (`agy`)** doesn't consume this marketplace. It installs directly from [stackhawk/agent-skills](https://github.com/stackhawk/agent-skills) (`agy plugin install <agent-skills repo URL>`). See the agent-skills README for its steps.
 
 ## Structure
@@ -85,7 +87,7 @@ This installs the released StackHawk skills (five) into `~/.cursor/skills/`, plu
 .github/plugin/marketplace.json   # GitHub Copilot CLI - local plugin paths
 .cursor-plugin/marketplace.json   # Cursor - local plugin paths
 plugins/<name>/                  # released plugin snapshots
-bundles/wingman/                 # Wingman with bundled skills for Codex, Copilot, and Cursor
+bundles/wingman/                 # Wingman with bundled skills for Codex and Copilot
 cursor-plugins/hawkscan/         # hawkscan for Cursor: the skill, the two rules and the stop hook
 install/                         # released Cursor and Copilot installers
 skills/<name>/                   # standalone skills for the skills CLI
