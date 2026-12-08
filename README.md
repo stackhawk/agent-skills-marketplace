@@ -4,7 +4,7 @@
 
 Plugin marketplace catalog for [stackhawk/agent-skills](https://github.com/stackhawk/agent-skills).
 
-This is a public catalog pinned to a tested `agent-skills` release. Every catalog installs from this repository through relative sources, so the marketplace commit that you add is the one pin for Claude, Codex, and Copilot. Claude, Codex, and GitHub Copilot CLI install the plugin snapshots in `plugins/`. Codex and Copilot install Wingman from `bundles/wingman/`, because they cannot install plugin dependencies. Cursor installs from `agent-skills`, not from this catalog (see [Cursor](#cursor)). The standalone `skills/` copies serve tools that install directly from `SKILL.md`. Updating this repo rolls out a GA release independently of development in `agent-skills`.
+This is a public catalog pinned to a tested `agent-skills` release. Every catalog installs from this repository through relative sources, so the marketplace commit that you add or clone is the one pin for all agents, including Cursor through `install/`. Claude, Codex, and GitHub Copilot CLI install the plugin snapshots in `plugins/`. Codex and Copilot install Wingman from `bundles/wingman/`, because they cannot install plugin dependencies. Cursor installs the same pinned release with the installer in `install/` (see [Cursor](#cursor)), not from a catalog. The standalone `skills/` copies serve tools that install directly from `SKILL.md`. Updating this repo rolls out a GA release independently of development in `agent-skills`.
 
 The catalog publishes six plugins: **`hawkscan`** (DAST scanning), **`stackhawk-api`** (StackHawk platform API), **`hawkscan-ci`** (CI integration), **`stackhawk-data-seed`** (seed data for authenticated scans), **`stackhawk-optimize`** (scan tuning), and **`wingman`** (umbrella: installs the default skill set).
 
@@ -56,25 +56,23 @@ This path installs skills only (`SKILL.md` + `references/`), not plugin hooks. F
 
 ### Cursor
 
-Cursor installs from the [stackhawk/agent-skills](https://github.com/stackhawk/agent-skills) repository, not from this catalog.
-
 macOS and Linux:
 
 ```
-git clone https://github.com/stackhawk/agent-skills.git /tmp/stackhawk-skills
-bash /tmp/stackhawk-skills/scripts/install.sh --platform cursor --target ~
+git clone https://github.com/stackhawk/agent-skills-marketplace.git /tmp/stackhawk-skills
+bash /tmp/stackhawk-skills/install/install.sh --platform cursor --target ~
 rm -rf /tmp/stackhawk-skills
 ```
 
 Windows (PowerShell):
 
 ```
-git clone https://github.com/stackhawk/agent-skills.git "$env:TEMP\stackhawk-skills"
-& "$env:TEMP\stackhawk-skills\scripts\install.ps1" -Platform cursor
+git clone https://github.com/stackhawk/agent-skills-marketplace.git "$env:TEMP\stackhawk-skills"
+& "$env:TEMP\stackhawk-skills\install\install.ps1" -Platform cursor
 Remove-Item -Recurse -Force "$env:TEMP\stackhawk-skills"
 ```
 
-This installs the five StackHawk skills into `~/.cursor/skills/`, plus the stop hook, for every project. It writes no rules, and it removes legacy StackHawk Cursor Rules from `~/.cursor/rules/`; delete the retired generated rules named in [`install/cursor-legacy-rules.txt`](install/cursor-legacy-rules.txt) from a project's `.cursor/rules/` by hand. The stop hook is a bash script, so on Windows Cursor needs bash (Git for Windows). To update, run the same commands again.
+This installs the released StackHawk skills (five) into `~/.cursor/skills/`, plus the stop hook, for every project. It writes no rules, and it removes legacy StackHawk Cursor Rules from `~/.cursor/rules/` only; delete the retired generated rules named in [`install/cursor-legacy-rules.txt`](install/cursor-legacy-rules.txt) from a project's `.cursor/rules/` by hand. The stop hook is a bash script, so on Windows Cursor needs bash (Git for Windows). To update, run the same commands again.
 
 > **Antigravity (`agy`)** doesn't consume this marketplace. It installs directly from [stackhawk/agent-skills](https://github.com/stackhawk/agent-skills) (`agy plugin install <agent-skills repo URL>`). See the agent-skills README for its steps.
 
