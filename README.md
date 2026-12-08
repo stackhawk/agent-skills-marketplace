@@ -4,7 +4,7 @@
 
 Plugin marketplace catalog for [stackhawk/agent-skills](https://github.com/stackhawk/agent-skills).
 
-This is a public catalog pinned to a tested `agent-skills` release. Every catalog installs from this repository through relative sources, so the marketplace commit that you add is the one pin for all agents. Claude, Codex, and GitHub Copilot CLI install the plugin snapshots in `plugins/`. Codex and Copilot install Wingman from `bundles/wingman/`, because they cannot install plugin dependencies, and so does Cursor from the first release with the Cursor catalog. The standalone `skills/` copies serve tools that install directly from `SKILL.md`. Updating this repo rolls out a GA release independently of development in `agent-skills`.
+This is a public catalog pinned to a tested `agent-skills` release. Every catalog installs from this repository through relative sources, so the marketplace commit that you add or clone is the one pin for all agents, including Cursor through `install/`. Claude, Codex, and GitHub Copilot CLI install the plugin snapshots in `plugins/`. Codex and Copilot install Wingman from `bundles/wingman/`, because they cannot install plugin dependencies. Cursor installs the same pinned release with the installer in `install/` (see [Cursor](#cursor)), not from a catalog. The standalone `skills/` copies serve tools that install directly from `SKILL.md`. Updating this repo rolls out a GA release independently of development in `agent-skills`.
 
 The catalog publishes six plugins: **`hawkscan`** (DAST scanning), **`stackhawk-api`** (StackHawk platform API), **`hawkscan-ci`** (CI integration), **`stackhawk-data-seed`** (seed data for authenticated scans), **`stackhawk-optimize`** (scan tuning), and **`wingman`** (umbrella: installs the default skill set).
 
@@ -24,7 +24,7 @@ The marketplace serves several agents. Pick yours:
 
 Use this repository as the source when submitting the marketplace directory in the [developer portal](https://claude.ai/directory/manage). Its [Claude catalog](.claude-plugin/marketplace.json) points at six plugin folders inside the same repository, as the directory requires. It does not list `bundles/`. Run `claude plugin validate --strict .` and validate every `plugins/<name>` folder locally, then use the portal's **Validate** action on the commit you intend to submit. The [portal checklist](https://claude.com/docs/plugins/pre-submission-checklist) checks more than the CLI, including each plugin's README. Validate again after changing the tracked commit. Submission and publication are separate actions.
 
-Wingman is an umbrella plugin. It has no direct skill; its `dependencies` field installs `hawkscan`, `stackhawk-api`, `stackhawk-data-seed`, and `stackhawk-optimize` from this marketplace in Claude Code. Codex, Copilot, and Cursor ignore that field, so their Wingman bundle in `bundles/wingman/` contains copies of those four skills. The directory may describe Wingman as having no components, so review its listing text before publishing.
+Wingman is an umbrella plugin. It has no direct skill; its `dependencies` field installs `hawkscan`, `stackhawk-api`, `stackhawk-data-seed`, and `stackhawk-optimize` from this marketplace in Claude Code. Codex and Copilot ignore that field, so their Wingman bundle in `bundles/wingman/` contains copies of those four skills. The directory may describe Wingman as having no components, so review its listing text before publishing.
 
 ### Codex
 
@@ -56,21 +56,25 @@ This path installs skills only (`SKILL.md` + `references/`), not plugin hooks. F
 
 ### Cursor
 
-The Cursor catalog (`.cursor-plugin/marketplace.json`) and the installers in `install/` arrive with the first `agent-skills` release that the sync publishes with `--export` (see [Updating the pinned version](#updating-the-pinned-version)). Until this repository has them, install Cursor from [stackhawk/agent-skills](https://github.com/stackhawk/agent-skills) as its README describes.
-
-**Project install** (recommended; Cursor Cloud Agents and the headless CLI read only the project's `.cursor/`). Run the released installer from a clone of this repository:
+macOS and Linux:
 
 ```
-bash agent-skills-marketplace/install/install.sh --platform cursor --target .
+git clone https://github.com/stackhawk/agent-skills-marketplace.git /tmp/stackhawk-skills
+bash /tmp/stackhawk-skills/install/install.sh --platform cursor --target ~
+rm -rf /tmp/stackhawk-skills
 ```
 
-On Windows, run `.\agent-skills-marketplace\install\install.ps1 -Platform cursor -Target .`. The installer copies the five released skills into `.cursor/skills/`, the router rule `stackhawk.mdc` and the `stackhawk.yml` rule `stackhawk-config.mdc` into `.cursor/rules/`, and the stop hook into `.cursor/hooks/` with one entry in `.cursor/hooks.json`. It removes the rules that older StackHawk installers wrote. With your home directory as the target, it makes a user-level install of the skills and the stop hook only, because Cursor has no file-based user rules.
+Windows (PowerShell):
 
-**Team marketplace:** a Cursor team admin can import this repository as a team marketplace. Its Cursor catalog lists the same six plugins. Cursor installs Wingman from `bundles/wingman/`, which bundles its four skills, and `hawkscan` from `cursor-plugins/hawkscan/`. Enable `wingman` or the separate plugins, not both: `hawkscan` and `wingman` each carry the router rule and the stop hook.
+```
+git clone https://github.com/stackhawk/agent-skills-marketplace.git "$env:TEMP\stackhawk-skills"
+& "$env:TEMP\stackhawk-skills\install\install.ps1" -Platform cursor
+Remove-Item -Recurse -Force "$env:TEMP\stackhawk-skills"
+```
 
-**One Cursor channel per project.** The project install and a plugin from this Cursor catalog each bring their own router rule and stop hook, so use one of them in a project, not both. A user-level install is a channel for every project on the machine: its stop hook runs in each of them, so do not combine it with a project install or a plugin from this catalog. Cursor also imports the plugins that you install in Claude Code (the Cursor CLI did in a live run; the Cursor app does according to its code). A Claude Code install can stay: the StackHawk Claude Code plugins carry no Cursor rule, and their hooks do nothing when Cursor runs them. Cursor then lists the StackHawk skills of that Claude Code install next to those of the Cursor channel. In a headless run, the Cursor CLI loads the skills of a plugin but does not give its rules to the agent, and it runs stop hooks only in interactive sessions. For the router rule in headless runs, use the project install.
+This installs the released StackHawk skills (five) into `~/.cursor/skills/`, plus the stop hook, for every project. It writes no rules, and it removes legacy StackHawk Cursor Rules from `~/.cursor/rules/` only; delete the retired generated rules named in [`install/cursor-legacy-rules.txt`](install/cursor-legacy-rules.txt) from a project's `.cursor/rules/` by hand. The stop hook is a bash script, so on Windows Cursor needs bash (Git for Windows). To update, run the same commands again.
 
-The stop hook is a bash script. On Windows, Cursor needs bash (for example Git for Windows) to run it.
+The Cursor catalog in `.cursor-plugin/` and `cursor-plugins/` still ships with each release, but it is not the recommended Cursor install: its plugins bring their own router rules and stop hook. Use the installer above.
 
 > **Antigravity (`agy`)** doesn't consume this marketplace. It installs directly from [stackhawk/agent-skills](https://github.com/stackhawk/agent-skills) (`agy plugin install <agent-skills repo URL>`). See the agent-skills README for its steps.
 
@@ -83,7 +87,7 @@ The stop hook is a bash script. On Windows, Cursor needs bash (for example Git f
 .github/plugin/marketplace.json   # GitHub Copilot CLI - local plugin paths
 .cursor-plugin/marketplace.json   # Cursor - local plugin paths
 plugins/<name>/                  # released plugin snapshots
-bundles/wingman/                 # Wingman with bundled skills for Codex, Copilot, and Cursor
+bundles/wingman/                 # Wingman with bundled skills for Codex and Copilot
 cursor-plugins/hawkscan/         # hawkscan for Cursor: the skill, the two rules and the stop hook
 install/                         # released Cursor and Copilot installers
 skills/<name>/                   # standalone skills for the skills CLI
@@ -101,7 +105,7 @@ The Claude catalog uses local paths so the directory can inspect each plugin. Th
 
 The `agent-skills` release workflow does the sync. It does not write the external-source Claude catalog. For each release tag, it runs `scripts/sync-agent-skills.py` from this repository and runs the tests. Then it commits only the sync outputs to `main` here. From the `agent-skills` release that adds `scripts/export-marketplace.py`, the workflow exports the release payload with that script, runs the sync with `--export`, and also runs its `scripts/check-marketplace-layout.py` and `scripts/ci/stage-marketplace-sync.sh`. Its validate job runs the same steps on a clone of `main` here before it claims a release number.
 
-The `agent-skills` source now uses `--export` in its release validation. This compatibility change must reach marketplace `main` before that validation can pass and claim a release number. The current published payload stays pinned to v2.7.5 until a real tagged source release exports and syncs its files. The same ordering applies to a new export format: this sync reads only format 2, so marketplace support must land before source release validation uses a newer format.
+The `agent-skills` source now uses `--export` in its release validation. This compatibility change must reach marketplace `main` before that validation can pass and claim a release number. The published payload is pinned to the tag in `sources.json`, which the release workflow exported and synced with `--export`. The same ordering applies to a new export format: this sync reads only format 2, so marketplace support must land before source release validation uses a newer format.
 
 To sync by hand, use a local `agent-skills` checkout that contains the release tag:
 
