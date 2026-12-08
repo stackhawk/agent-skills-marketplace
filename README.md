@@ -56,24 +56,14 @@ This path installs skills only (`SKILL.md` + `references/`), not plugin hooks. F
 
 ### Cursor
 
-Cursor supports skills, so install StackHawk from Cursor's native marketplace import. The older generated Cursor Rules are retired and no longer recommended.
-
-1. In Cursor, open **Customize**.
-2. Choose **From GitHub Repository**.
-3. Paste the full URL `https://github.com/stackhawk/agent-skills-marketplace`. The short form `stackhawk/agent-skills-marketplace` does not work here.
-4. Install `wingman`.
-
-`wingman` brings the default skill set (hawkscan, stackhawk-api, stackhawk-data-seed, stackhawk-optimize); install `hawkscan-ci` from the same import for CI setup. Cursor documents this flow under [Installing skills from a repository](https://docs.grok.com/build/agents-window/skills.md). A Cursor team admin can import the same URL as a team marketplace.
-
-**Installer, for the headless CLI or CI.** To put the skills in a project instead, run the released installer from a clone of this repository:
-
 ```
+git clone https://github.com/stackhawk/agent-skills-marketplace
 bash agent-skills-marketplace/install/install.sh --platform cursor --target .
 ```
 
-On Windows, run `.\agent-skills-marketplace\install\install.ps1 -Platform cursor -Target .`. The installer copies the five released skills into `.cursor/skills/`, the router rule `stackhawk.mdc` and the `stackhawk.yml` rule `stackhawk-config.mdc` into `.cursor/rules/`, and the stop hook into `.cursor/hooks/` with one entry in `.cursor/hooks.json`. It also deletes the retired StackHawk rule files that older installers wrote. The stop hook is a bash script, so on Windows Cursor needs bash (for example Git for Windows).
+Run it from your project root. On Windows, run `.\agent-skills-marketplace\install\install.ps1 -Platform cursor -Target .` instead.
 
-Use the plugin or the installer in a project, not both: each brings its own router rule and stop hook.
+The installer copies the five StackHawk skills into `.cursor/skills/`, along with the router rule and the stop hook, and it removes the old StackHawk Cursor Rules, which are retired. The stop hook is a bash script, so on Windows Cursor needs bash (Git for Windows). To update, pull the clone and run the installer again.
 
 > **Antigravity (`agy`)** doesn't consume this marketplace. It installs directly from [stackhawk/agent-skills](https://github.com/stackhawk/agent-skills) (`agy plugin install <agent-skills repo URL>`). See the agent-skills README for its steps.
 
