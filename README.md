@@ -89,6 +89,7 @@ The Cursor catalog in `.cursor-plugin/` and `cursor-plugins/` still ships with e
 plugins/<name>/                  # released plugin snapshots
 bundles/wingman/                 # Wingman with bundled skills for Codex and Copilot
 cursor-plugins/hawkscan/         # hawkscan for Cursor: the skill, the two rules and the stop hook
+opencode/<name>/                 # OpenCode packages (export format 3), stamped by the exporter
 install/                         # released Cursor and Copilot installers
 skills/<name>/                   # standalone skills for the skills CLI
 sources.json                     # source tag, SHA, and plugin path mapping
@@ -105,7 +106,7 @@ The Claude catalog uses local paths so the directory can inspect each plugin. Th
 
 The `agent-skills` release workflow does the sync. It does not write the external-source Claude catalog. For each release tag, it runs `scripts/sync-agent-skills.py` from this repository and runs the tests. Then it commits only the sync outputs to `main` here. From the `agent-skills` release that adds `scripts/export-marketplace.py`, the workflow exports the release payload with that script, runs the sync with `--export`, and also runs its `scripts/check-marketplace-layout.py` and `scripts/ci/stage-marketplace-sync.sh`. Its validate job runs the same steps on a clone of `main` here before it claims a release number.
 
-The `agent-skills` source now uses `--export` in its release validation. This compatibility change must reach marketplace `main` before that validation can pass and claim a release number. The published payload is pinned to the tag in `sources.json`, which the release workflow exported and synced with `--export`. The same ordering applies to a new export format: this sync reads only format 2, so marketplace support must land before source release validation uses a newer format.
+The `agent-skills` source now uses `--export` in its release validation. This compatibility change must reach marketplace `main` before that validation can pass and claim a release number. The published payload is pinned to the tag in `sources.json`, which the release workflow exported and synced with `--export`. The same ordering applies to a new export format: this sync reads formats 2 and 3, so marketplace support must land before source release validation uses a newer format.
 
 To sync by hand, use a local `agent-skills` checkout that contains the release tag:
 
@@ -119,7 +120,7 @@ python3 /path/to/agent-skills/scripts/check-marketplace-layout.py --run-installe
 bash /path/to/agent-skills/scripts/ci/stage-marketplace-sync.sh .
 ```
 
-The export holds the Claude-oriented plugin snapshots, the complete Wingman bundle, the Cursor-only `hawkscan`, the Cursor catalog, and the installers, as `agent-skills` builds them, and a manifest of every file. The last command stages the sync outputs, and it fails when the sync changed any other path. For a tag older than the export, run only the sync without `--export`, and the tests. That sync copies the plugin folders of the tag. It refuses a tag that carries the Cursor adapter, and it removes the Cursor catalog and installers of an earlier sync.
+The export holds the Claude-oriented plugin snapshots, the complete Wingman bundle, the Cursor-only `hawkscan`, the Cursor catalog, the installers, and from format 3 the OpenCode packages, as `agent-skills` builds them, and a manifest of every file. The last command stages the sync outputs, and it fails when the sync changed any other path. For a tag older than the export, run only the sync without `--export`, and the tests. That sync copies the plugin folders of the tag. It refuses a tag that carries the Cursor adapter, and it removes the Cursor catalog, installers and `opencode/` of an earlier sync.
 
 To preview the directory checks locally, run the Claude validator on the catalog and on each plugin:
 
@@ -130,7 +131,7 @@ for plugin in plugins/*; do claude plugin validate --strict "$plugin"; done
 
 The release version comes from `--tag`, not from the tagged tree: the script stamps it into every plugin manifest, each `SKILL.md` `version:` line, and Wingman's bundled skill copies, so placeholder in-tree versions are fine. It records the tag's SHA in `sources.json` and refuses a moved tag. It copies the six plugin folders, adds verified StackHawk listing URLs, and supplies missing README files from `overrides/`. It keeps Wingman's bundled skills, Copilot manifest, and Cursor files in `bundles/wingman/` only, and writes the bundle README from `overrides/wingman-bundle/`. It regenerates all catalogs and standalone skills, and keeps Wingman's dependencies within this catalog. Review and commit the generated diff before publishing.
 
-With `--export`, the script copies the export into its stage, checks that copy, and builds from it. The export must be of the tag's commit and version (format 2), map each plugin to its folder in `sources.json`, and name the folder that Cursor installs each plugin from. Each file that its manifest lists must have the listed sha256, size, and mode. The export must hold no other file, no path outside its layout, and no symlink or special file, and it must hold every file that the published layout needs. The script then refuses a Claude snapshot with a Cursor rule or Cursor hook, a Claude `plugins/hawkscan/` or `plugins/wingman/` with any Cursor file, a Claude `plugins/wingman/` with bundle files, and a Cursor install that loads more than one router rule or stop hook. A Cursor install that carries the `hawkscan` skill must load exactly one of each. A plugin of the export that `sources.json` does not list is not published.
+With `--export`, the script copies the export into its stage, checks that copy, and builds from it. The export must be of the tag's commit and version (format 2 or 3), map each plugin to its folder in `sources.json`, and name the folder that Cursor installs each plugin from. A format 3 export also names the `opencode/<name>` folder of each plugin, with its `package.json` and `server.ts`; a format 2 export carries no `opencode/`. Each file that its manifest lists must have the listed sha256, size, and mode. The export must hold no other file, no path outside its layout, and no symlink or special file, and it must hold every file that the published layout needs. The script then refuses a Claude snapshot with a Cursor rule or Cursor hook, a Claude `plugins/hawkscan/` or `plugins/wingman/` with any Cursor file, a Claude `plugins/wingman/` with bundle files, and a Cursor install that loads more than one router rule or stop hook. A Cursor install that carries the `hawkscan` skill must load exactly one of each. A plugin of the export that `sources.json` does not list is not published.
 
 ## Why a separate repo
 

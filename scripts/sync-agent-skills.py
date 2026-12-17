@@ -41,8 +41,11 @@ BUNDLE_SKILLS = "./copilot-skills/"
 BUNDLE_ONLY = ("copilot-skills", ".github", ".cursor-plugin", "rules", "hooks/cursor")
 EXPORT_MANIFEST = "export-manifest.json"
 # Format 2 added the Cursor-only plugins (cursor-plugins/<name>) and the "cursor" map, which
-# names the folder that the Cursor catalog installs each plugin from.
-EXPORT_FORMAT = 2
+# names the folder that the Cursor catalog installs each plugin from. Format 3 added the
+# OpenCode packages (opencode/<name>) and the "opencode" map, which names each package's folder.
+EXPORT_FORMATS = (2, 3)
+OPENCODE_ROOT = "opencode"
+OPENCODE_REQUIRED = ("package.json", "server.ts")
 EXPORT_MODES = {"100644", "100755"}
 CURSOR_CATALOG = Path(".cursor-plugin/marketplace.json")
 CURSOR_MANIFEST = Path(".cursor-plugin/plugin.json")
@@ -63,7 +66,7 @@ NOT_ALWAYS_APPLIED = {"", "false", "no", "off", "0"}
 # scripts/ci/stage-marketplace-sync.sh stages exactly these paths and fails on any other change,
 # so its PUBLISHED list must stay equal to this one.
 PUBLISHED = (
-    Path("plugins"), Path("bundles"), Path(CURSOR_ONLY_ROOT), Path("skills"), INSTALLERS, Path("sources.json"),
+    Path("plugins"), Path("bundles"), Path(CURSOR_ONLY_ROOT), Path(OPENCODE_ROOT), Path("skills"), INSTALLERS, Path("sources.json"),
     Path(".claude-plugin/marketplace.json"), Path(".github/plugin/marketplace.json"),
     Path(".agents/plugins/marketplace.json"), Path(".codex-plugin/marketplace.json"),
     CURSOR_CATALOG,
@@ -154,10 +157,11 @@ def read_export_manifest(export):
     return manifest
 
 
-def export_path_allowed(path, exported, cursor):
+def export_path_allowed(path, exported, cursor, opencode):
     """True for a path inside the export layout: plugins/<exported name>/, bundles/wingman/,
-    cursor-plugins/<name>/ of a plugin that the cursor map installs from there, the Cursor
-    catalog and the three installer files."""
+    cursor-plugins/<name>/ of a plugin that the cursor map installs from there,
+    opencode/<name>/ of a plugin that the opencode map (format 3) lists, the Cursor catalog
+    and the three installer files."""
     parts = path.split("/")
     if "\\" in path or any(part in ("", ".", "..") for part in parts):
         return False
@@ -171,10 +175,12 @@ def export_path_allowed(path, exported, cursor):
         return len(parts) > 2 and parts[1] == BUNDLE_NAME
     if parts[0] == CURSOR_ONLY_ROOT:
         return len(parts) > 2 and parts[1] in exported and cursor.get(parts[1]) == f"{CURSOR_ONLY_ROOT}/{parts[1]}"
+    if parts[0] == OPENCODE_ROOT:
+        return len(parts) > 2 and parts[1] in exported and opencode.get(parts[1]) == f"{OPENCODE_ROOT}/{parts[1]}"
     return False
 
 
-def required_export_files(plugins, cursor):
+def required_export_files(plugins, cursor, opencode):
     """The files the published layout needs from the export."""
     required = {CURSOR_CATALOG.as_posix()}
     required.update(f"{INSTALLERS.as_posix()}/{name}" for name in INSTALLER_FILES)
@@ -185,6 +191,8 @@ def required_export_files(plugins, cursor):
         bundle = cursor[BUNDLE_NAME]
         for manifest in (".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".github/plugin/plugin.json"):
             required.add(f"{bundle}/{manifest}")
+    for name in opencode:
+        required.update(f"{opencode[name]}/{file}" for file in OPENCODE_REQUIRED)
     return required
 
 
@@ -256,10 +264,14 @@ def load_export(export, sha, version, plugins):
     inside the export layout, and every file the published layout needs. A plugin of the export
     that sources.json does not curate is not published.
 
-    Returns the folder that Cursor installs each curated plugin from.
+    Format 3 also carries opencode/<name>/ per plugin and the opencode map; the sync checks
+    that map against sources.json as it does the cursor map. Format 2 carries no opencode/.
+
+    Returns the folder that Cursor installs each curated plugin from, and the folder of each
+    curated plugin's OpenCode package (empty for format 2).
     """
     manifest = read_export_manifest(export)
-    if manifest.get("format") != EXPORT_FORMAT:
+    if manifest.get("format") not in EXPORT_FORMATS:
         raise ValueError(f"{EXPORT_MANIFEST} has an unknown format {manifest.get('format')!r}")
     commit = (manifest.get("source") or {}).get("commit")
     if commit != sha:
@@ -279,16 +291,26 @@ def load_export(export, sha, version, plugins):
         if cursor.get(name) not in cursor_folder_choices(name):
             raise ValueError(f"the export installs {name} in Cursor from {cursor.get(name)}, "
                              f"expected one of {cursor_folder_choices(name)}")
+    opencode = {}
+    if manifest["format"] >= 3:
+        opencode = manifest.get("opencode")
+        if not isinstance(opencode, dict):
+            raise ValueError(f"{EXPORT_MANIFEST} has no opencode map")
+        for name in plugins:
+            if opencode.get(name) != f"{OPENCODE_ROOT}/{name}":
+                raise ValueError(f"the export installs {name} in OpenCode from {opencode.get(name)}, "
+                                 f"expected {OPENCODE_ROOT}/{name}")
     listed = listed_export_files(manifest)
     for rel in sorted(listed):
-        if not export_path_allowed(rel, exported, cursor):
+        if not export_path_allowed(rel, exported, cursor, opencode):
             raise ValueError(f"unexpected path in the export: {rel}")
     curated = {name: cursor[name] for name in plugins}
-    for rel in sorted(required_export_files(plugins, curated)):
+    curated_opencode = {name: opencode[name] for name in plugins} if opencode else {}
+    for rel in sorted(required_export_files(plugins, curated, curated_opencode)):
         if rel not in listed:
             raise ValueError(f"the export has no {rel}")
     check_export_files(export, listed)
-    return curated
+    return curated, curated_opencode
 
 
 # --- What Cursor loads ---
@@ -654,6 +676,13 @@ def prepare_cursor_only(stage, export, cursor, version):
             stamp_versions(stage / folder, version)
 
 
+def prepare_opencode(stage, export, opencode):
+    """Copy each curated plugin's OpenCode package of the export to opencode/<name>. The
+    exporter stamps the version, and the manifest's sha256 covers every file."""
+    for folder in opencode.values():
+        shutil.copytree(export / folder, stage / folder)
+
+
 def prepare_cursor(stage, export, plugins, cursor):
     """The Cursor catalog of the export for the curated plugins, in sources.json order, and
     the installers. Each Cursor install must load what check_cursor_install allows."""
@@ -711,8 +740,8 @@ def restore(touched, backup):
 def install(stage):
     """Move every published path from the stage into ROOT; remove one the stage lacks.
 
-    A sync without --export writes no Cursor catalog and no installers, so it removes those
-    of an earlier sync rather than leave them for another release. On any error or interrupt,
+    A sync without --export (or with a format-2 export) writes no Cursor catalog, no installers
+    and no opencode/, so it removes those of an earlier sync rather than leave them for another release. On any error or interrupt,
     every path goes back as it was. If a path cannot go back, the backup stays in ROOT and the
     error names it.
     """
@@ -749,7 +778,8 @@ def main():
     parser.add_argument(
         "--export", type=Path,
         help="Payload of the tag from agent-skills scripts/export-marketplace.py "
-        "(plugins, the Wingman bundle, the Cursor-only plugins, the Cursor catalog and installers)",
+        "(plugins, the Wingman bundle, the Cursor-only plugins, the Cursor catalog and installers, "
+        "and from format 3 the OpenCode packages)",
     )
     args = parser.parse_args()
     match = re.fullmatch(r"v(\d+\.\d+\.\d+)", args.tag)
@@ -773,10 +803,11 @@ def main():
         if args.export:
             export = stage / "export"
             copy_export(args.export.resolve(), export)
-            cursor = load_export(export, sha, version, plugins)
+            cursor, opencode = load_export(export, sha, version, plugins)
             sources = {name: export / "plugins" / name for name in plugins}
             prepare_plugins(stage, sources, plugins, version, export / "bundles" / BUNDLE_NAME)
             prepare_cursor_only(stage, export, cursor, version)
+            prepare_opencode(stage, export, opencode)
         else:
             cursor = None
             archive_root = stage / "upstream"
