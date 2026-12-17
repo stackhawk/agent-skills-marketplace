@@ -350,7 +350,7 @@ class SyncExportTest(unittest.TestCase):
 
     def test_an_export_of_an_unknown_format_is_refused(self):
         manifest = json.loads((self.export / "export-manifest.json").read_text())
-        for value in (1, 3):
+        for value in (1, 4):
             with self.subTest(format=value):
                 write(self.export / "export-manifest.json", dict(manifest, format=value))
                 self.assert_refused(f"unknown format {value}")

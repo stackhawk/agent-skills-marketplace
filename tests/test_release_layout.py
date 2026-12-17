@@ -284,5 +284,26 @@ class CursorLayoutTest(unittest.TestCase):
                 self.assertNotIn(b"\r", path.read_bytes())
 
 
+class OpenCodeLayoutTest(unittest.TestCase):
+    """opencode/<name>/ comes from a format-3 agent-skills export; a tag synced before it has none."""
+
+    @classmethod
+    def setUpClass(cls):
+        sources = read_json("sources.json")
+        cls.plugins = sources["plugins"]
+        cls.version = sources["tag"].removeprefix("v")
+        cls.published = (ROOT / "opencode").is_dir()
+
+    def test_each_plugin_has_a_stamped_opencode_package(self):
+        if not self.published:
+            self.skipTest("no opencode/: the synced tag predates the format-3 export")
+        self.assertEqual(sorted(p.name for p in (ROOT / "opencode").iterdir()), sorted(self.plugins))
+        for name in self.plugins:
+            with self.subTest(plugin=name):
+                package = ROOT / "opencode" / name
+                self.assertEqual(read_json(f"opencode/{name}/package.json")["version"], self.version)
+                self.assertTrue((package / "server.ts").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()
